@@ -146,3 +146,34 @@ test('team invite, assignment, time tracking and meeting attendance', async () =
   assert.equal(report.meetingsAttended, 1);
   assert.ok(report.timeSpent >= 1);
 });
+
+test('voice huddle: only invited people can join and exchange messages', async () => {
+  const host = await signUp('host');
+  const guest = await signUp('guest');
+  const outsider = await signUp('outsider');
+  const added = await call('POST', '/team', { token: host.token, body: { name: 'G', email: guest.email } });
+  await call('POST', '/team/accept', { token: guest.token, body: { token: added.body.link.split('/invite/')[1] } });
+  const [member] = (await call('GET', '/team', { token: host.token })).body;
+  const { body: meeting } = await call('POST', '/meetings', {
+    token: host.token,
+    body: { title: 'Huddle', startsAt: new Date().toISOString(), durationMinutes: 60, memberIds: [member.userId] },
+  });
+  const base = `/meetings/${meeting.id}/huddle`;
+  const poll = (user, peerId) => call('POST', `${base}/poll`, { token: user.token, body: { peerId } });
+
+  assert.equal((await poll(outsider, 'outsider-peer')).status, 404);
+  assert.equal((await poll(host, 'host-peer-1')).status, 200);
+  assert.equal((await poll(guest, 'guest-peer-1')).body.peers.length, 1);
+  assert.equal((await poll(guest, 'host-peer-1')).status, 400); // cannot take over another peer
+
+  const data = { type: 'offer', sdp: 'v=0' };
+  const forged = await call('POST', `${base}/signal`, { token: guest.token, body: { from: 'host-peer-1', to: 'guest-peer-1', data } });
+  assert.equal(forged.status, 400);
+  const sent = await call('POST', `${base}/signal`, { token: host.token, body: { from: 'host-peer-1', to: 'guest-peer-1', data } });
+  assert.equal(sent.status, 204);
+  assert.equal((await poll(guest, 'guest-peer-1')).body.signals.length, 1);
+  assert.equal((await poll(guest, 'guest-peer-1')).body.signals.length, 0); // delivered once
+
+  await call('POST', `${base}/leave`, { token: host.token, body: { peerId: 'host-peer-1' } });
+  assert.equal((await poll(guest, 'guest-peer-1')).body.peers.length, 0);
+});

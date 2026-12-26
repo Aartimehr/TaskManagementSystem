@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import api, { errorMessage } from '../api';
 import ShareLinks from '../components/ShareLinks';
 import { dateTime } from '../format';
@@ -11,6 +12,7 @@ const Meetings = () => {
   const [form, setForm] = useState(empty);
   const [invite, setInvite] = useState(null);
   const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   const load = useCallback(() => api.get('/meetings')
     .then((res) => setMeetings(res.data))
@@ -48,6 +50,17 @@ const Meetings = () => {
     });
   };
 
+  // Like a Slack huddle: starts now, voice only, no link needed.
+  const startHuddle = () => run(async () => {
+    const { data } = await api.post('/meetings', {
+      title: form.title || 'Huddle',
+      startsAt: new Date().toISOString(),
+      durationMinutes: 240,
+      memberIds: form.memberIds,
+    });
+    navigate(`/huddle/${data.id}`);
+  });
+
   const join = (id) => {
     // Open the tab during the click so the browser does not block it.
     const tab = window.open('', '_blank');
@@ -75,7 +88,7 @@ const Meetings = () => {
       ) : (
         <form className="panel task-form" onSubmit={create}>
           <input name="title" aria-label="Meeting title" placeholder="Meeting title" maxLength={255} required value={form.title} onChange={change} />
-          <input name="link" type="url" aria-label="Meeting link" placeholder="Paste your Google Meet, Zoom or Teams link (https://…)" required value={form.link} onChange={change} />
+          <input name="link" type="url" aria-label="Meeting link" placeholder="Google Meet, Zoom or Teams link (leave empty for a voice huddle)" value={form.link} onChange={change} />
           <div className="row">
             <label>Starts<input type="datetime-local" name="startsAt" required value={form.startsAt} onChange={change} /></label>
             <label>Minutes<input type="number" name="durationMinutes" min={5} max={480} required value={form.durationMinutes} onChange={change} /></label>
@@ -88,7 +101,10 @@ const Meetings = () => {
               </label>
             ))}
           </fieldset>
-          <div className="actions"><button className="btn" disabled={!form.memberIds.length}>Schedule meeting</button></div>
+          <div className="actions">
+            <button type="button" className="btn ghost" disabled={!form.memberIds.length} onClick={startHuddle}>🎧 Start huddle now</button>
+            <button className="btn" disabled={!form.memberIds.length}>Schedule meeting</button>
+          </div>
         </form>
       )}
 
@@ -112,15 +128,17 @@ const Meetings = () => {
                 <span className="muted">{dateTime(m.startsAt)} · {m.durationMinutes} min{!m.isOwner && ` · hosted by ${m.host}`}</span>
               </div>
               <div className="actions">
+                {m.isHuddle && m.live > 0 && <span className="tag low">● {m.live} in huddle</span>}
+                {m.isHuddle && m.canJoin && <Link className="btn" to={`/huddle/${m.id}`}>Join huddle</Link>}
                 {m.isOwner ? (
                   <>
-                    <a className="btn ghost" href={m.link} target="_blank" rel="noopener noreferrer">Open</a>
+                    {!m.isHuddle && <a className="btn ghost" href={m.link} target="_blank" rel="noopener noreferrer">Open</a>}
                     <button className="btn danger" onClick={() => window.confirm(`Delete "${m.title}"?`) && run(() => api.delete(`/meetings/${m.id}`))}>Delete</button>
                   </>
                 ) : (
                   <>
                     {m.attended && <span className="tag low">Attended</span>}
-                    {m.canJoin && <button className="btn" onClick={() => join(m.id)}>Join</button>}
+                    {m.canJoin && !m.isHuddle && <button className="btn" onClick={() => join(m.id)}>Join</button>}
                     {!m.canJoin && !m.attended && <span className="tag">{m.started ? 'Missed' : 'Join opens 15 min before'}</span>}
                   </>
                 )}

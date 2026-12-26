@@ -122,3 +122,5 @@ input.time { width: auto; }
 .overview [aria-label='Calendar'] { padding: 14px; }
 .overview [aria-label='Calendar'] .btn { padding: 2px 8px; font-size: 0.8rem; }
 .overview form .grow { flex-basis: 100%; }
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.people li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }

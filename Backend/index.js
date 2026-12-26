@@ -17,7 +17,7 @@ app.set('trust proxy', 1); // real client IP behind a hosting proxy, used by rat
 app.use(helmet());
 // Set CLIENT_ORIGIN in production to allow only your frontend.
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*' }));
-app.use(express.json({ limit: '20kb' }));
+app.use(express.json({ limit: '50kb' }));
 
 // Set up tables before the first request (also works on serverless hosts).
 let ready;

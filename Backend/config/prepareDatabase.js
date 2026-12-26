@@ -3,6 +3,7 @@ const Task = require('../models/Task');
 require('../models/TeamMember');
 require('../models/TimeEntry');
 require('../models/Meeting');
+require('../models/Huddle');
 
 // Creates missing tables, then adds columns introduced after the Tasks table was first created.
 module.exports = async function prepareDatabase() {

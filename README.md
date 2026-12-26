@@ -16,6 +16,7 @@ A full-stack team task manager: invite your team, assign tasks, track time and m
 - Start/stop time tracking, one running timer per person
 - Meetings with your Meet, Zoom or Teams link; attendance is recorded on **Join** and the host can correct it
 - Per-member report: tasks done, time per task, meetings attended
+- Voice-only huddles in the browser (WebRTC): start one instantly or schedule it, with mute and a live participant list
 - Responsive layout that follows the system's light or dark setting
 
 ## Engineering highlights
@@ -94,6 +95,7 @@ npm test
 - The login token is kept in `localStorage`; an httpOnly cookie would be safer against cross-site scripting.
 - The task list is not paginated.
 - There is no password reset.
+- Huddles connect browsers directly, which suits small groups. Some networks need a TURN server (`VITE_ICE_SERVERS`).
 - Sign-up does not verify email addresses.
 - Attendance shows who clicked Join, not how long they stayed.
 - Time tracking relies on people starting and stopping the timer.

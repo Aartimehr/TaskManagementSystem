@@ -2,6 +2,7 @@ const { Op } = require('sequelize');
 const User = require('../models/User');
 const TeamMember = require('../models/TeamMember');
 const { Meeting, Attendance } = require('../models/Meeting');
+const { HuddlePeer, ACTIVE_MS } = require('../models/Huddle');
 const { sendMail, appUrl } = require('../services/mailer');
 
 const EARLY = 15 * 60 * 1000; // people may join this long before the start
@@ -26,21 +27,27 @@ exports.list = async (req, res) => {
   const users = await User.findAll({ where: { id: ids }, attributes: ['id', 'username'] });
   const names = new Map(users.map((u) => [u.id, u.username]));
   const now = new Date();
+  const present = await HuddlePeer.findAll({
+    where: { meetingId: meetings.map((m) => m.id), lastSeen: { [Op.gt]: new Date(now - ACTIVE_MS) } },
+  });
 
   res.json(meetings.map((m) => {
     const isOwner = m.ownerId === req.user.id;
     const own = m.attendees.find((a) => a.userId === req.user.id);
+    const isHuddle = !m.link; // no outside link means a voice huddle in the app
     return {
       id: m.id,
       title: m.title,
       startsAt: m.startsAt,
       durationMinutes: m.durationMinutes,
       isOwner,
+      isHuddle,
+      live: present.filter((p) => p.meetingId === m.id).length,
       host: names.get(m.ownerId),
       // Members get the link only by joining, which is what records attendance.
       link: isOwner ? m.link : null,
       started: m.startsAt <= now,
-      canJoin: Boolean(own) && now >= m.startsAt - EARLY && now <= endOf(m),
+      canJoin: (Boolean(own) || (isHuddle && isOwner)) && now >= m.startsAt - EARLY && now <= endOf(m),
       attended: Boolean(own?.joinedAt),
       attendees: isOwner
         ? m.attendees.map((a) => ({ userId: a.userId, name: names.get(a.userId), attended: Boolean(a.joinedAt) }))
@@ -50,7 +57,7 @@ exports.list = async (req, res) => {
 };
 
 exports.create = async (req, res) => {
-  const { title, startsAt, durationMinutes, link, memberIds } = req.body || {};
+  const { title, startsAt, durationMinutes, link = '', memberIds } = req.body || {};
   const minutes = Number(durationMinutes);
   if (typeof title !== 'string' || !title.trim() || title.length > 255) {
     return res.status(400).json({ message: 'Title is required' });
@@ -59,8 +66,8 @@ exports.create = async (req, res) => {
   if (!Number.isInteger(minutes) || minutes < 5 || minutes > 480) {
     return res.status(400).json({ message: 'Duration must be 5 to 480 minutes' });
   }
-  if (typeof link !== 'string' || !isHttps(link)) {
-    return res.status(400).json({ message: 'Enter the meeting link, starting with https://' });
+  if (typeof link !== 'string' || (link && !isHttps(link))) {
+    return res.status(400).json({ message: 'The meeting link must start with https://, or leave it empty for a voice huddle' });
   }
   const members = await TeamMember.findAll({
     where: { ownerId: req.user.id, userId: Array.isArray(memberIds) ? memberIds : [] },

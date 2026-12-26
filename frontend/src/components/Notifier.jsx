@@ -10,7 +10,15 @@ const Notifier = () => {
     const check = async () => {
       if (Notification.permission !== 'granted') return;
       try {
-        const { items } = await loadAgenda();
+        const { items, meetings } = await loadAgenda();
+        // Tell people when someone else has started a huddle.
+        meetings
+          .filter((m) => !m.isOwner && m.isHuddle && m.live > 0 && m.canJoin && !m.attended)
+          .forEach((m) => {
+            if (sessionStorage.getItem(`huddle-${m.id}`)) return;
+            sessionStorage.setItem(`huddle-${m.id}`, '1');
+            new Notification(`${m.host} started a huddle`, { body: `${m.title} · open Meetings to join` });
+          });
         const now = Date.now();
         items
           .filter((i) => i.at - now > 0 && i.at - now <= SOON)
@@ -27,7 +35,7 @@ const Notifier = () => {
       }
     };
     check();
-    const id = setInterval(check, 60000);
+    const id = setInterval(check, 30000);
     return () => clearInterval(id);
   }, []);
 
