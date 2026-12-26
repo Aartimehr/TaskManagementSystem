@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { useState, useEffect, useCallback } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import api from '../api';
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
@@ -9,38 +10,37 @@ const Dashboard = () => {
     description: '', 
   });
 
-  const API_URL = 'http://localhost:5000/api/tasks';
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
   const token = localStorage.getItem('token');
 
+  // An expired or invalid session sends the user back to login.
+  const handleError = useCallback((err, message) => {
+    if (err.response?.status === 401) {
+      localStorage.removeItem('token');
+      navigate('/login');
+      return;
+    }
+    setError(err.response?.data?.message || message);
+  }, [navigate]);
+
   // 1. Fetch all tasks on component load
- const fetchTasks = async () => {
-  // 1. Get the token right before the call
-  const token = localStorage.getItem('token'); 
+  useEffect(() => {
+    if (!token) return;
+    api.get('/tasks')
+      .then((res) => setTasks(res.data))
+      .catch((err) => handleError(err, 'Could not load tasks. Is the backend running?'));
+  }, [token, handleError]);
 
-  if (!token) {
-    console.error("No token found, redirecting to login...");
-    navigate('/login');
-    return;
-  }
-
-  try {
-    const res = await axios.get('http://localhost:5000/api/tasks', {
-      headers: { 
-        // 2. Ensure it says 'Bearer ' followed by the token
-        Authorization: `Bearer ${token}` 
-      }
-    });
-    setTasks(res.data);
-  } catch (err) {
-    console.error("Error fetching tasks:", err);
-  }
-};
   // 2. Add Task - Updates count instantly
   const handleAddTask = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post(API_URL, taskData, {
-        headers: { Authorization: `Bearer ${token}` }
+      setError('');
+      // The picker gives local time; send it as an absolute time.
+      const res = await api.post('/tasks', {
+        ...taskData,
+        scheduledTime: taskData.scheduledTime ? new Date(taskData.scheduledTime).toISOString() : null,
       });
       
       // Update state manually so counts change immediately
@@ -49,7 +49,7 @@ const Dashboard = () => {
       // Reset form
       setTaskData({ title: '', scheduledTime: '', description: '' });
     } catch (err) {
-      alert("Error adding task. Check backend connection.");
+      handleError(err, 'Could not add the task');
     }
   };
 
@@ -57,14 +57,12 @@ const Dashboard = () => {
   const toggleStatus = async (task) => {
     const newStatus = task.status === 'pending' ? 'completed' : 'pending';
     try {
-      await axios.put(`${API_URL}/${task.id}`, { status: newStatus }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.put(`/tasks/${task.id}`, { status: newStatus });
       
       // Map through state to update the specific task status
-      setTasks(tasks.map(t => t.id === task.id ? { ...t, status: newStatus } : t));
+      setTasks((prev) => prev.map(t => t.id === task.id ? { ...t, status: newStatus } : t));
     } catch (err) {
-      alert("Update failed");
+      handleError(err, 'Update failed');
     }
   };
 
@@ -72,18 +70,18 @@ const Dashboard = () => {
   const deleteTask = async (id) => {
     if (!window.confirm("Are you sure?")) return;
     try {
-      await axios.delete(`${API_URL}/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setTasks(tasks.filter(t => t.id !== id));
+      await api.delete(`/tasks/${id}`);
+      setTasks((prev) => prev.filter(t => t.id !== id));
     } catch (err) {
-      alert("Delete failed");
+      handleError(err, 'Delete failed');
     }
   };
 
   // Derived State (Calculates counts automatically every render)
   const pendingTasks = tasks.filter(t => t.status === 'pending');
   const completedTasks = tasks.filter(t => t.status === 'completed');
+
+  if (!token) return <Navigate to="/login" replace />;
 
   return (
     <div className="dashboard-container">
@@ -95,6 +93,8 @@ const Dashboard = () => {
           <div className="stat-box completed">Completed: <span>{completedTasks.length}</span></div>
         </div>
       </header>
+
+      {error && <p role="alert" className="error">{error}</p>}
 
       {/* Task Entry Section */}
       <section className="entry-section">

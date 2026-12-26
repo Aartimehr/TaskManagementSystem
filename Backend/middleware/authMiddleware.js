@@ -1,28 +1,14 @@
 const jwt = require('jsonwebtoken');
 
-const protect = async (req, res, next) => {
-  let token;
-
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    try {
-      token = req.headers.authorization.split(' ')[1];
-      
-      // Decodes the token to get the user ID
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-      // IMPORTANT: Attach the user ID to the request object
-      req.user = decoded; 
-      
-      next();
-    } catch (error) {
-      console.error("Token Error:", error);
-      res.status(401).json({ message: 'Not authorized, token failed' });
-    }
+exports.protect = (req, res, next) => {
+  const [scheme, token] = (req.headers.authorization || '').split(' ');
+  if (scheme !== 'Bearer' || !token) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
-
-  if (!token) {
-    res.status(401).json({ message: 'Not authorized, no token' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
   }
+  next();
 };
-
-module.exports = { protect };

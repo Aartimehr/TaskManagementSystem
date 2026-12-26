@@ -1,10 +1,10 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
-import Home from './pages/Home';
+import Home from './pages/home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Contact from './pages/Contact';
-import Dashboard from './pages/dashboard';
+import Dashboard from './pages/Dashboard';
 function App() {
   return (
     <Router>

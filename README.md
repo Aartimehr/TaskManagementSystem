@@ -1,25 +1,56 @@
-**Task Management System
-A full-stack task management application built with the node.js,react.js and using MySQL.
-This application allows users to register, log in, and manage their daily tasks through a clean, responsive dashboard.
+# Task Management System (TaskMaster)
 
-Features
-User Authentication: Secure Login and Registration using JWT (JSON Web Tokens).
+Register, log in and manage your own tasks, with due times and completion tracking.
 
-Task CRUD: Create, Read, and Delete tasks.
+**Stack:** React, Vite, Axios, React Router · Node.js, Express, Sequelize · MySQL · JWT, bcrypt
 
-Database Integration: Persistent storage using MySQL and Sequelize ORM.
+## What is in here
 
-Responsive UI: Modern, clean interface built with React and Vite.
-🛠️ Tech StackComponentTechnologyFrontendReact.js, Vite, Axios,
-React RouterBackendNode.js, Express.jsDatabaseMySQLORMSequelizeSecurityBcrypt.js, JWT
-⚙️ Installation & Setup1. Clone the RepositoryBashgit clone https://github.com/Aartimehr/TaskManagementSystem.git
-cd TaskManagementSystem
-2. Backend SetupNavigate to the backend folder: cd backendInstall dependencies:
-npm installCreate a .env file and add your credentials:Code snippetDB_NAME=task_manager_db
-DB_USER=root
-DB_PASSWORD=your_password
-DB_HOST=127.0.0.1
-JWT_SECRET=supersecret123
-PORT=5000
-Start the server: npm run start3. Frontend SetupOpen a new terminal and navigate to the frontend: 
-cd frontendInstall dependencies: npm installStart the development server: npm run dev
+| Path | Contents |
+| --- | --- |
+| `Backend/index.js` | Express app and database setup |
+| `Backend/config/db.js` | MySQL connection |
+| `Backend/models/` | `User` and `Task` tables |
+| `Backend/routes/`, `controllers/` | API endpoints and their logic |
+| `Backend/middleware/` | Login token check |
+| `frontend/src/pages/` | Home, Register, Login, Dashboard, Contact |
+| `frontend/src/api.js` | API address and login token handling |
+
+## API
+
+| Method | Path | Does |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Create an account |
+| POST | `/api/auth/login` | Get a login token |
+| GET | `/api/tasks` | List your tasks |
+| POST | `/api/tasks` | Add a task |
+| PUT | `/api/tasks/:id` | Mark pending or completed |
+| DELETE | `/api/tasks/:id` | Delete a task |
+
+## Run locally
+
+Needs Node.js and a MySQL server. Create the database once: `CREATE DATABASE task_manager_db;`
+
+```bash
+cd Backend
+cp .env.example .env    # set DB_PASSWORD and JWT_SECRET
+npm install
+npm start
+
+# in a second terminal
+cd frontend
+npm install
+npm run dev
+```
+
+If your database already has a `Tasks` table from the old version, add the new column:
+
+```sql
+ALTER TABLE Tasks ADD COLUMN scheduledTime DATETIME NULL;
+```
+
+## Deploy on Vercel
+
+1. Create a hosted MySQL database.
+2. Backend project, root `Backend`: set `DATABASE_URL`, `DB_SSL=true`, `JWT_SECRET`, `CLIENT_ORIGIN`.
+3. Frontend project, root `frontend`: set `VITE_API_URL` to the backend address (no trailing slash), then redeploy.

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { useNavigate, Link } from 'react-router-dom';
 
 const Register = () => {
@@ -18,7 +18,7 @@ const Register = () => {
     e.preventDefault();
     try {
       // Points to the backend endpoint we created earlier
-      await axios.post('http://localhost:5000/api/auth/register', formData);
+      await api.post('/auth/register', formData);
       alert("Registration successful! Please login.");
       navigate('/login');
     } catch (err) {
@@ -47,7 +47,8 @@ const Register = () => {
         <input 
           type="password" 
           name="password" 
-          placeholder="Password" 
+          placeholder="Password (at least 6 characters)" 
+          minLength={6}
           onChange={handleChange} 
           required 
         />

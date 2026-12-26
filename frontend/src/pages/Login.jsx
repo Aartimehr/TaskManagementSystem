@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { useNavigate } from 'react-router-dom';
 
 const Login = () => {
@@ -10,22 +10,19 @@ const Login = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/login', { email, password });
+      const res = await api.post('/auth/login', { email, password });
       
       // Store the token so the user stays logged in
       localStorage.setItem('token', res.data.token);
       
-      // Optional: Store username if your backend sends it
-      if (res.data.username) {
-        localStorage.setItem('username', res.data.username);
-      }
+      localStorage.setItem('username', res.data.user.username);
 
       // SUCCESS: Redirect to the Dashboard instead of the Home page
       navigate('/dashboard'); 
       
     } catch (err) { 
       console.error(err);
-      alert("Login Failed: Please check your email and password."); 
+      alert(err.response?.data?.message || "Login failed. Is the backend running?");
     }
   };
 

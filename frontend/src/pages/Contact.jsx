@@ -3,18 +3,20 @@ import { useState } from 'react';
 const Contact = () => {
   const [submitted, setSubmitted] = useState(false);
 
+  // There is no mail server, so hand the message to the visitor's email app.
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Since this is a simple task manager, we won't build a 
-    // full email backend. We'll just simulate a success state.
+    const { name, email, message } = Object.fromEntries(new FormData(e.target));
+    const body = encodeURIComponent(`${message}\n\n${name} (${email})`);
+    window.location.href = `mailto:mehra11aarti@gmail.com?subject=TaskMaster%20enquiry&body=${body}`;
     setSubmitted(true);
   };
 
   if (submitted) {
     return (
       <div className="container" style={{ textAlign: 'center' }}>
-        <h2>Thank You!</h2>
-        <p>Your message has been received. We will get back to you soon.</p>
+        <h2>Almost done</h2>
+        <p>Your email app should have opened. Press send there to deliver your message.</p>
         <button onClick={() => setSubmitted(false)}>Send another message</button>
       </div>
     );
@@ -29,17 +31,18 @@ const Contact = () => {
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: '15px' }}>
             <label>Full Name</label>
-            <input type="text" placeholder="John Doe" required />
+            <input name="name" type="text" placeholder="John Doe" required />
           </div>
           
           <div style={{ marginBottom: '15px' }}>
             <label>Email Address</label>
-            <input type="email" placeholder="john@example.com" required />
+            <input name="email" type="email" placeholder="john@example.com" required />
           </div>
           
           <div style={{ marginBottom: '15px' }}>
             <label>Message</label>
             <textarea 
+              name="message"
               rows="5" 
               placeholder="How can we help you?" 
               style={{
