@@ -7,6 +7,7 @@ const Task = sequelize.define('Task', {
   title: { type: DataTypes.STRING, allowNull: false },
   description: { type: DataTypes.TEXT },
   scheduledTime: { type: DataTypes.DATE },
+  priority: { type: DataTypes.ENUM('low', 'medium', 'high'), allowNull: false, defaultValue: 'medium' },
   status: { type: DataTypes.ENUM('pending', 'completed'), defaultValue: 'pending' }
 });
 

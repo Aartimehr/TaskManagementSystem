@@ -5,7 +5,7 @@ const tasks = require('../controllers/taskController');
 router.use(protect);
 router.get('/', tasks.list);
 router.post('/', tasks.create);
-router.put('/:id', tasks.setStatus);
+router.put('/:id', tasks.update);
 router.delete('/:id', tasks.remove);
 
 module.exports = router;

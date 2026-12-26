@@ -1,53 +1,39 @@
 import { useState } from 'react';
-import api from '../api';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth';
+import { errorMessage } from '../api';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const navigate = useNavigate();
+  const { login } = useAuth();
+  const { state } = useLocation();
+  const [form, setForm] = useState({ email: state?.email ?? '', password: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const handleLogin = async (e) => {
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const submit = async (e) => {
     e.preventDefault();
+    setBusy(true);
+    setError('');
     try {
-      const res = await api.post('/auth/login', { email, password });
-      
-      // Store the token so the user stays logged in
-      localStorage.setItem('token', res.data.token);
-      
-      localStorage.setItem('username', res.data.user.username);
-
-      // SUCCESS: Redirect to the Dashboard instead of the Home page
-      navigate('/dashboard'); 
-      
-    } catch (err) { 
-      console.error(err);
-      alert(err.response?.data?.message || "Login failed. Is the backend running?");
+      await login(form.email, form.password); // the route then redirects to the dashboard
+    } catch (err) {
+      setError(errorMessage(err, 'Login failed'));
+      setBusy(false);
     }
   };
 
   return (
-    <div className="auth-container">
-      <form onSubmit={handleLogin} className="auth-form">
-        <h2>Login to your Dashboard</h2>
-        <input 
-          type="email" 
-          placeholder="Email Address" 
-          required 
-          onChange={(e) => setEmail(e.target.value)} 
-        />
-        <input 
-          type="password" 
-          placeholder="Password" 
-          required 
-          onChange={(e) => setPassword(e.target.value)} 
-        />
-        <button type="submit">Login</button>
-        <p>
-          Don't have an account? <span onClick={() => navigate('/register')} style={{color: 'blue', cursor: 'pointer'}}>Register here</span>
-        </p>
-      </form>
-    </div>
+    <form className="panel narrow" onSubmit={submit}>
+      <h1>Welcome back</h1>
+      {state?.registered && <p className="success">Account created. Log in to continue.</p>}
+      {error && <p role="alert" className="error">{error}</p>}
+      <label>Email<input type="email" name="email" autoComplete="email" required value={form.email} onChange={change} /></label>
+      <label>Password<input type="password" name="password" autoComplete="current-password" required value={form.password} onChange={change} /></label>
+      <button className="btn" disabled={busy}>{busy ? 'Logging in…' : 'Login'}</button>
+      <p className="muted">No account? <Link to="/register">Sign up</Link></p>
+    </form>
   );
 };
 

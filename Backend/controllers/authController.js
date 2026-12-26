@@ -14,7 +14,7 @@ exports.register = async (req, res) => {
   const email = clean(req.body?.email).toLowerCase();
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  if (!username || !/^\S+@\S+\.\S+$/.test(email)) {
+  if (!username || username.length > 50 || !/^\S+@\S+\.\S+$/.test(email)) {
     return res.status(400).json({ message: 'A username and a valid email are required' });
   }
   if (password.length < 6) {

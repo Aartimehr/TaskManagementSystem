@@ -1,162 +1,109 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import api from '../api';
+import { useEffect, useState } from 'react';
+import api, { errorMessage } from '../api';
+import TaskForm from '../components/TaskForm';
+import TaskCard from '../components/TaskCard';
+
+const rank = { high: 0, medium: 1, low: 2 };
+const dueTime = (task) => (task.scheduledTime ? Date.parse(task.scheduledTime) : Infinity);
+
+const sorters = {
+  newest: (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  due: (a, b) => (dueTime(a) === dueTime(b) ? 0 : dueTime(a) - dueTime(b)),
+  priority: (a, b) => rank[a.priority] - rank[b.priority],
+};
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
-  const [taskData, setTaskData] = useState({
-    title: '',
-    scheduledTime: '',
-    description: '', 
-  });
-
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
-  const token = localStorage.getItem('token');
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('newest');
 
-  // An expired or invalid session sends the user back to login.
-  const handleError = useCallback((err, message) => {
-    if (err.response?.status === 401) {
-      localStorage.removeItem('token');
-      navigate('/login');
-      return;
-    }
-    setError(err.response?.data?.message || message);
-  }, [navigate]);
-
-  // 1. Fetch all tasks on component load
   useEffect(() => {
-    if (!token) return;
     api.get('/tasks')
       .then((res) => setTasks(res.data))
-      .catch((err) => handleError(err, 'Could not load tasks. Is the backend running?'));
-  }, [token, handleError]);
+      .catch((err) => setError(errorMessage(err, 'Could not load tasks')))
+      .finally(() => setLoading(false));
+  }, []);
 
-  // 2. Add Task - Updates count instantly
-  const handleAddTask = async (e) => {
-    e.preventDefault();
+  // Runs a request and reports whether it worked, so forms know when to reset.
+  const run = async (request, fallback) => {
     try {
       setError('');
-      // The picker gives local time; send it as an absolute time.
-      const res = await api.post('/tasks', {
-        ...taskData,
-        scheduledTime: taskData.scheduledTime ? new Date(taskData.scheduledTime).toISOString() : null,
-      });
-      
-      // Update state manually so counts change immediately
-      setTasks((prev) => [...prev, res.data]);
-      
-      // Reset form
-      setTaskData({ title: '', scheduledTime: '', description: '' });
+      await request();
+      return true;
     } catch (err) {
-      handleError(err, 'Could not add the task');
+      setError(errorMessage(err, fallback));
+      return false;
     }
   };
 
-  // 3. Toggle Status (Pending <-> Completed)
-  const toggleStatus = async (task) => {
-    const newStatus = task.status === 'pending' ? 'completed' : 'pending';
-    try {
-      await api.put(`/tasks/${task.id}`, { status: newStatus });
-      
-      // Map through state to update the specific task status
-      setTasks((prev) => prev.map(t => t.id === task.id ? { ...t, status: newStatus } : t));
-    } catch (err) {
-      handleError(err, 'Update failed');
-    }
-  };
+  const addTask = (values) => run(async () => {
+    const { data } = await api.post('/tasks', values);
+    setTasks((prev) => [data, ...prev]);
+  }, 'Could not add the task');
 
-  // 4. Delete Task
-  const deleteTask = async (id) => {
-    if (!window.confirm("Are you sure?")) return;
-    try {
-      await api.delete(`/tasks/${id}`);
-      setTasks((prev) => prev.filter(t => t.id !== id));
-    } catch (err) {
-      handleError(err, 'Delete failed');
-    }
-  };
+  const updateTask = (id, changes) => run(async () => {
+    const { data } = await api.put(`/tasks/${id}`, changes);
+    setTasks((prev) => prev.map((t) => (t.id === id ? data : t)));
+  }, 'Could not update the task');
 
-  // Derived State (Calculates counts automatically every render)
-  const pendingTasks = tasks.filter(t => t.status === 'pending');
-  const completedTasks = tasks.filter(t => t.status === 'completed');
+  const deleteTask = (id) => run(async () => {
+    await api.delete(`/tasks/${id}`);
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  }, 'Could not delete the task');
 
-  if (!token) return <Navigate to="/login" replace />;
+  const completed = tasks.filter((t) => t.status === 'completed').length;
+  const progress = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
+  const query = search.trim().toLowerCase();
+  const visible = tasks
+    .filter((t) => filter === 'all' || t.status === filter)
+    .filter((t) => `${t.title} ${t.description ?? ''}`.toLowerCase().includes(query))
+    .sort(sorters[sort]);
 
   return (
-    <div className="dashboard-container">
-      <header className="dash-header">
-        <h1>Task Management Dashboard</h1>
-        <div className="stats-container">
-          <div className="stat-box">Total: <span>{tasks.length}</span></div>
-          <div className="stat-box pending">Pending: <span>{pendingTasks.length}</span></div>
-          <div className="stat-box completed">Completed: <span>{completedTasks.length}</span></div>
-        </div>
-      </header>
+    <>
+      <h1>Your tasks</h1>
+      <div className="stats">
+        <div className="panel">Total<strong>{tasks.length}</strong></div>
+        <div className="panel">Pending<strong>{tasks.length - completed}</strong></div>
+        <div className="panel">Completed<strong>{completed}</strong></div>
+        <div className="panel">Progress<strong>{progress}%</strong><progress value={progress} max={100} aria-label="Tasks completed" /></div>
+      </div>
+
+      <section className="panel">
+        <TaskForm onSave={addTask} />
+      </section>
 
       {error && <p role="alert" className="error">{error}</p>}
 
-      {/* Task Entry Section */}
-      <section className="entry-section">
-        <form onSubmit={handleAddTask} className="task-form">
-          <h3>Allot New Task</h3>
-          <input 
-            type="text" placeholder="Task Title" required 
-            value={taskData.title} onChange={(e) => setTaskData({...taskData, title: e.target.value})}
-          />
-          <input 
-            type="datetime-local" 
-            value={taskData.scheduledTime} onChange={(e) => setTaskData({...taskData, scheduledTime: e.target.value})}
-          />
-          <textarea 
-            placeholder="Pending Reason / Description" 
-            value={taskData.description} onChange={(e) => setTaskData({...taskData, description: e.target.value})}
-          />
-          <button type="submit" className="add-btn">Add to List</button>
-        </form>
-      </section>
-
-      <div className="task-columns">
-        {/* PENDING LIST */}
-        <div className="column">
-          <h2 className="title-pending">⏳ Pending Tasks ({pendingTasks.length})</h2>
-          <ul className="task-list">
-            {pendingTasks.map(task => (
-              <li key={task.id} className="task-card">
-                <div className="task-info">
-                  <strong>{task.title}</strong>
-                  <p>{task.description}</p>
-                  <small>Due: {task.scheduledTime ? new Date(task.scheduledTime).toLocaleString() : 'No time set'}</small>
-                </div>
-                <div className="task-actions">
-                  <button onClick={() => toggleStatus(task)} className="done-btn">✔ Complete</button>
-                  <button onClick={() => deleteTask(task.id)} className="del-btn">🗑</button>
-                </div>
-              </li>
-            ))}
-          </ul>
+      <div className="toolbar">
+        <div className="tabs">
+          {['all', 'pending', 'completed'].map((name) => (
+            <button key={name} className={filter === name ? 'active' : ''} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>
+          ))}
         </div>
-
-        {/* COMPLETED LIST */}
-        <div className="column">
-          <h2 className="title-completed">✅ Completed Tasks ({completedTasks.length})</h2>
-          <ul className="task-list">
-            {completedTasks.map(task => (
-              <li key={task.id} className="task-card task-done">
-                <div className="task-info">
-                  <del>{task.title}</del>
-                  <p className="small-text">Finished Successfully</p>
-                </div>
-                <div className="task-actions">
-                  <button onClick={() => toggleStatus(task)} className="undo-btn">↩ Undo</button>
-                  <button onClick={() => deleteTask(task.id)} className="del-btn">🗑</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <input type="search" aria-label="Search tasks" placeholder="Search tasks" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="newest">Newest first</option>
+          <option value="due">Due date</option>
+          <option value="priority">Priority</option>
+        </select>
       </div>
-    </div>
+
+      {loading ? (
+        <p className="muted center">Loading tasks…</p>
+      ) : visible.length === 0 ? (
+        <p className="muted center">{tasks.length ? 'No tasks match.' : 'No tasks yet. Add your first one above.'}</p>
+      ) : (
+        <ul className="task-list">
+          {visible.map((task) => (
+            <TaskCard key={task.id} task={task} onUpdate={updateTask} onDelete={deleteTask} />
+          ))}
+        </ul>
+      )}
+    </>
   );
 };
 

@@ -1,28 +1,25 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../auth';
 
 const Navbar = () => {
-  const navigate = useNavigate();
-  const token = localStorage.getItem('token');
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    navigate('/login');
-  };
+  const { token, username, logout } = useAuth();
 
   return (
-    <nav>
-      <div className="nav-logo">
-        <Link to="/">TaskMaster</Link>
-      </div>
+    <nav className="navbar">
+      <Link to="/" className="logo">✓ TaskMaster</Link>
       <div className="nav-links">
-        <Link to="/">Home</Link>
-        <Link to="/contact">Contact</Link>
+        <NavLink to="/" end>Home</NavLink>
+        {token && <NavLink to="/dashboard">Dashboard</NavLink>}
+        <NavLink to="/contact">Contact</NavLink>
         {token ? (
-          <button onClick={handleLogout} style={{marginLeft: '10px', background: 'red'}}>Logout</button>
+          <>
+            <span className="muted">Hi, {username}</span>
+            <button className="btn ghost" onClick={logout}>Logout</button>
+          </>
         ) : (
           <>
-            <Link to="/login">Login</Link>
-            <Link to="/register">Register</Link>
+            <NavLink to="/login">Login</NavLink>
+            <Link to="/register" className="btn">Sign up</Link>
           </>
         )}
       </div>

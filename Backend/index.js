@@ -1,7 +1,8 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express = require('express');
 const cors = require('cors');
-const sequelize = require('./config/db');
+const helmet = require('helmet');
+const prepareDatabase = require('./config/prepareDatabase');
 const authRoutes = require('./routes/authRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 
@@ -10,15 +11,17 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express();
+app.set('trust proxy', 1); // real client IP behind a hosting proxy, used by rate limiting
+app.use(helmet());
 // Set CLIENT_ORIGIN in production to allow only your frontend.
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*' }));
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
 
-// Create any missing tables before the first request (also works on serverless hosts).
+// Set up tables before the first request (also works on serverless hosts).
 let ready;
 app.use(async (req, res, next) => {
   try {
-    ready ||= sequelize.sync();
+    ready ||= prepareDatabase();
     await ready;
     next();
   } catch (err) {
@@ -28,8 +31,18 @@ app.use(async (req, res, next) => {
   }
 });
 
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use((req, res) => res.status(404).json({ message: 'Not found' }));
+
+// Errors thrown by route handlers or the body parser end up here.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ message: status >= 500 ? 'Server error' : 'Invalid request' });
+});
 
 if (require.main === module) {
   const port = process.env.PORT || 5000;

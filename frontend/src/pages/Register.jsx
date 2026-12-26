@@ -1,63 +1,38 @@
 import { useState } from 'react';
-import api from '../api';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import api, { errorMessage } from '../api';
 
 const Register = () => {
-  const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: ''
-  });
+  const [form, setForm] = useState({ username: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleRegister = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    setBusy(true);
+    setError('');
     try {
-      // Points to the backend endpoint we created earlier
-      await api.post('/auth/register', formData);
-      alert("Registration successful! Please login.");
-      navigate('/login');
+      await api.post('/auth/register', form);
+      navigate('/login', { state: { registered: true, email: form.email } });
     } catch (err) {
-      alert(err.response?.data?.message || "Registration failed");
+      setError(errorMessage(err, 'Registration failed'));
+      setBusy(false);
     }
   };
 
   return (
-    <div className="container">
-      <form onSubmit={handleRegister} style={{ maxWidth: '400px', margin: 'auto' }}>
-        <h2>Create Account</h2>
-        <input 
-          type="text" 
-          name="username" 
-          placeholder="Username" 
-          onChange={handleChange} 
-          required 
-        />
-        <input 
-          type="email" 
-          name="email" 
-          placeholder="Email" 
-          onChange={handleChange} 
-          required 
-        />
-        <input 
-          type="password" 
-          name="password" 
-          placeholder="Password (at least 6 characters)" 
-          minLength={6}
-          onChange={handleChange} 
-          required 
-        />
-        <button type="submit" style={{ width: '100%' }}>Register</button>
-        <p style={{ marginTop: '10px' }}>
-          Already have an account? <Link to="/login">Login here</Link>
-        </p>
-      </form>
-    </div>
+    <form className="panel narrow" onSubmit={submit}>
+      <h1>Create account</h1>
+      {error && <p role="alert" className="error">{error}</p>}
+      <label>Username<input name="username" autoComplete="username" maxLength={50} required value={form.username} onChange={change} /></label>
+      <label>Email<input type="email" name="email" autoComplete="email" required value={form.email} onChange={change} /></label>
+      <label>Password (at least 6 characters)<input type="password" name="password" autoComplete="new-password" minLength={6} required value={form.password} onChange={change} /></label>
+      <button className="btn" disabled={busy}>{busy ? 'Creating…' : 'Sign up'}</button>
+      <p className="muted">Already registered? <Link to="/login">Login</Link></p>
+    </form>
   );
 };
 

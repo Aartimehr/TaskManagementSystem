@@ -11,3 +11,6 @@ api.interceptors.request.use((config) => {
 });
 
 export default api;
+
+export const errorMessage = (error, fallback) =>
+  error.response?.data?.message || (error.response ? fallback : 'Cannot reach the server. Is the backend running?');
