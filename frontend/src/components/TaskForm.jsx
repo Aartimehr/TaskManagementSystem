@@ -8,12 +8,13 @@ const toInput = (value) => {
 };
 
 /** Used both to add a task and to edit an existing one. */
-const TaskForm = ({ task, onSave, onCancel }) => {
+const TaskForm = ({ task, members = [], onSave, onCancel }) => {
   const initial = {
     title: task?.title ?? '',
     description: task?.description ?? '',
     priority: task?.priority ?? 'medium',
     scheduledTime: toInput(task?.scheduledTime),
+    assigneeId: task?.assigneeId ?? '',
   };
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -25,6 +26,7 @@ const TaskForm = ({ task, onSave, onCancel }) => {
     setSaving(true);
     const saved = await onSave({
       ...form,
+      assigneeId: Number(form.assigneeId) || null,
       scheduledTime: form.scheduledTime ? new Date(form.scheduledTime).toISOString() : null,
     });
     setSaving(false);
@@ -48,6 +50,15 @@ const TaskForm = ({ task, onSave, onCancel }) => {
             <option value="high">High</option>
           </select>
         </label>
+        {members.length > 0 && (
+          <label>
+            Assign to
+            <select name="assigneeId" value={form.assigneeId} onChange={change}>
+              <option value="">Me</option>
+              {members.map((m) => <option key={m.id} value={m.userId}>{m.name}</option>)}
+            </select>
+          </label>
+        )}
         <div className="actions">
           {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
           <button type="submit" className="btn" disabled={saving}>

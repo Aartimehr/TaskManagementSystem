@@ -5,6 +5,8 @@ const helmet = require('helmet');
 const prepareDatabase = require('./config/prepareDatabase');
 const authRoutes = require('./routes/authRoutes');
 const taskRoutes = require('./routes/taskRoutes');
+const teamRoutes = require('./routes/teamRoutes');
+const meetingRoutes = require('./routes/meetingRoutes');
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is not set. Copy .env.example to .env and fill it in.');
@@ -34,6 +36,8 @@ app.use(async (req, res, next) => {
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/team', teamRoutes);
+app.use('/api/meetings', meetingRoutes);
 app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 
 // Errors thrown by route handlers or the body parser end up here.

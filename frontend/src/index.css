@@ -88,3 +88,17 @@ progress { width: 100%; accent-color: var(--primary); }
 .tag.high { color: var(--red); }
 .tag.medium { color: var(--amber); }
 .tag.low { color: var(--green); }
+
+.stack { display: grid; gap: 12px; }
+.panel + .panel, .panel + .task-list { margin-top: 12px; }
+.task-list .panel + .panel { margin-top: 0; }
+.grow { flex: 1; min-width: 180px; }
+.row .btn { align-self: end; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; }
+legend { font-size: 0.85rem; color: var(--muted); }
+.check { display: flex; gap: 6px; align-items: center; color: var(--text); }
+.metrics { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; }
+.metrics dt { font-size: 0.8rem; color: var(--muted); }
+.metrics dd { margin: 0; font-size: 1.3rem; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; text-align: left; }
+th, td { padding: 6px; border-bottom: 1px solid var(--line); }

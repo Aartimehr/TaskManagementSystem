@@ -1,6 +1,6 @@
 # TaskMaster
 
-A full-stack task manager: sign up, then plan tasks with priorities and due dates.
+A full-stack team task manager: invite your team, assign tasks, track time and meeting attendance.
 
 **Stack:** React 19, Vite, React Router, Axios · Node.js, Express 5, Sequelize · MySQL · JWT, bcrypt
 
@@ -10,6 +10,11 @@ A full-stack task manager: sign up, then plan tasks with priorities and due date
 - Create, edit, complete and delete tasks
 - Priorities, due dates and overdue warnings
 - Search, status filters, sorting and a progress summary
+- Team invites by single-use link (7 days), emailed if SMTP is configured
+- Task assignment: members can complete and time their tasks, but not edit or delete them
+- Start/stop time tracking, one running timer per person
+- Meetings with your Meet, Zoom or Teams link; attendance is recorded on **Join** and the host can correct it
+- Per-member report: tasks done, time per task, meetings attended
 - Responsive layout that follows the system's light or dark setting
 
 ## Engineering highlights
@@ -68,11 +73,19 @@ npm test
 | POST | `/api/tasks` | Add a task |
 | PUT | `/api/tasks/:id` | Change any task field |
 | DELETE | `/api/tasks/:id` | Delete a task |
+| POST | `/api/tasks/:id/timer` | Start or stop the timer |
+| GET, POST | `/api/team` | Team report; invite a member |
+| POST | `/api/team/accept` | Accept an invite |
+| POST, DELETE | `/api/team/:id/invite`, `/api/team/:id` | New invite link; remove a member |
+| GET, POST | `/api/meetings` | List or schedule meetings |
+| POST | `/api/meetings/:id/join` | Record attendance and get the link |
+| PUT | `/api/meetings/:id/attendance/:userId` | Host corrects attendance |
+| DELETE | `/api/meetings/:id` | Delete a meeting |
 
 ## Deploy on Vercel
 
 1. Create a hosted MySQL database.
-2. Backend project, root `Backend`: set `DATABASE_URL`, `DB_SSL=true`, `JWT_SECRET`, `CLIENT_ORIGIN`.
+2. Backend project, root `Backend`: set `DATABASE_URL`, `DB_SSL=true`, `JWT_SECRET`, `CLIENT_ORIGIN` (invite links use it). Add the `SMTP_*` values from `.env.example` to email invites.
 3. Frontend project, root `frontend`: set `VITE_API_URL` to the backend address (no trailing slash), then redeploy.
 
 ## Known limits
@@ -80,3 +93,6 @@ npm test
 - The login token is kept in `localStorage`; an httpOnly cookie would be safer against cross-site scripting.
 - The task list is not paginated.
 - There is no password reset.
+- Sign-up does not verify email addresses.
+- Attendance shows who clicked Join, not how long they stayed.
+- Time tracking relies on people starting and stopping the timer.

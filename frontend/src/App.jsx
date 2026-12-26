@@ -5,11 +5,15 @@ import Navbar from './components/Navbar';
 import Home from './pages/home';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Contact from './pages/Contact';
+import Team from './pages/Team';
+import Meetings from './pages/Meetings';
+import Invite from './pages/Invite';
 import Dashboard from './pages/Dashboard';
 
 const Private = ({ children }) => (useAuth().token ? children : <Navigate to="/login" replace />);
-const GuestOnly = ({ children }) => (useAuth().token ? <Navigate to="/dashboard" replace /> : children);
+// After login, go back to a pending invite if there is one.
+const GuestOnly = ({ children }) =>
+  useAuth().token ? <Navigate to={sessionStorage.getItem('next') || '/dashboard'} replace /> : children;
 
 const NotFound = () => (
   <div className="panel narrow center">
@@ -28,7 +32,9 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
             <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
-            <Route path="/contact" element={<Contact />} />
+            <Route path="/team" element={<Private><Team /></Private>} />
+            <Route path="/meetings" element={<Private><Meetings /></Private>} />
+            <Route path="/invite/:token" element={<Invite />} />
             <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
             <Route path="*" element={<NotFound />} />
           </Routes>

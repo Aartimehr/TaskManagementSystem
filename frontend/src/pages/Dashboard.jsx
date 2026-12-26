@@ -14,6 +14,7 @@ const sorters = {
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
+  const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -21,6 +22,7 @@ const Dashboard = () => {
   const [sort, setSort] = useState('newest');
 
   useEffect(() => {
+    api.get('/team').then((res) => setMembers(res.data.filter((m) => m.joined))).catch(() => {});
     api.get('/tasks')
       .then((res) => setTasks(res.data))
       .catch((err) => setError(errorMessage(err, 'Could not load tasks')))
@@ -54,6 +56,12 @@ const Dashboard = () => {
     setTasks((prev) => prev.filter((t) => t.id !== id));
   }, 'Could not delete the task');
 
+  // Starting one timer stops any other, so reload the whole list.
+  const setTimer = (id, running) => run(async () => {
+    await api.post(`/tasks/${id}/timer`, { running });
+    setTasks((await api.get('/tasks')).data);
+  }, 'Could not update the timer');
+
   const completed = tasks.filter((t) => t.status === 'completed').length;
   const progress = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
   const query = search.trim().toLowerCase();
@@ -73,7 +81,7 @@ const Dashboard = () => {
       </div>
 
       <section className="panel">
-        <TaskForm onSave={addTask} />
+        <TaskForm members={members} onSave={addTask} />
       </section>
 
       {error && <p role="alert" className="error">{error}</p>}
@@ -99,7 +107,7 @@ const Dashboard = () => {
       ) : (
         <ul className="task-list">
           {visible.map((task) => (
-            <TaskCard key={task.id} task={task} onUpdate={updateTask} onDelete={deleteTask} />
+            <TaskCard key={task.id} task={task} members={members} onUpdate={updateTask} onDelete={deleteTask} onTimer={setTimer} />
           ))}
         </ul>
       )}

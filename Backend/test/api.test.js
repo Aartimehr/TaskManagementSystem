@@ -100,3 +100,49 @@ test("keeps each user's tasks private", async () => {
   assert.equal(update.status, 404);
   assert.equal((await call('DELETE', `/tasks/${task.id}`, { token: other.token })).status, 404);
 });
+
+test('team invite, assignment, time tracking and meeting attendance', async () => {
+  const boss = await signUp('boss');
+  const dev = await signUp('dev');
+  const stranger = await signUp('stranger');
+
+  const added = await call('POST', '/team', { token: boss.token, body: { name: 'Dev', email: dev.email } });
+  assert.equal(added.status, 201);
+  const inviteToken = added.body.link.split('/invite/')[1];
+  const accept = (who) => call('POST', '/team/accept', { token: who.token, body: { token: inviteToken } });
+  assert.equal((await accept(stranger)).status, 403); // wrong email
+  assert.equal((await accept(dev)).status, 200);
+  assert.equal((await accept(dev)).status, 400); // single use
+
+  const [member] = (await call('GET', '/team', { token: boss.token })).body;
+  assert.equal(member.joined, true);
+
+  const bad = await call('POST', '/tasks', { token: stranger.token, body: { title: 'x', assigneeId: member.userId } });
+  assert.equal(bad.status, 400); // not on the stranger's team
+
+  const { body: task } = await call('POST', '/tasks', { token: boss.token, body: { title: 'Build', assigneeId: member.userId } });
+  const path = `/tasks/${task.id}`;
+  assert.equal((await call('PUT', path, { token: dev.token, body: { title: 'mine now' } })).status, 403);
+  assert.equal((await call('DELETE', path, { token: dev.token })).status, 404);
+  assert.equal((await call('POST', `${path}/timer`, { token: boss.token, body: { running: true } })).status, 403);
+  assert.equal((await call('POST', `${path}/timer`, { token: dev.token, body: { running: true } })).body.running, true);
+  await new Promise((r) => setTimeout(r, 2100));
+  const done = await call('PUT', path, { token: dev.token, body: { status: 'completed' } });
+  assert.equal(done.body.running, false);
+  assert.ok(done.body.timeSpent >= 1);
+
+  const meeting = await call('POST', '/meetings', {
+    token: boss.token,
+    body: { title: 'Standup', startsAt: new Date().toISOString(), durationMinutes: 30, link: 'https://meet.example.com/a', memberIds: [member.userId] },
+  });
+  assert.equal(meeting.status, 201);
+  const [seen] = (await call('GET', '/meetings', { token: dev.token })).body;
+  assert.equal(seen.link, null);
+  assert.equal((await call('POST', `/meetings/${seen.id}/join`, { token: stranger.token })).status, 404);
+  assert.equal((await call('POST', `/meetings/${seen.id}/join`, { token: dev.token })).body.link, 'https://meet.example.com/a');
+
+  const [report] = (await call('GET', '/team', { token: boss.token })).body;
+  assert.equal(report.tasksCompleted, 1);
+  assert.equal(report.meetingsAttended, 1);
+  assert.ok(report.timeSpent >= 1);
+});

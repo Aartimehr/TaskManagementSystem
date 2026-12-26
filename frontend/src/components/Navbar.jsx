@@ -9,8 +9,13 @@ const Navbar = () => {
       <Link to="/" className="logo">✓ TaskMaster</Link>
       <div className="nav-links">
         <NavLink to="/" end>Home</NavLink>
-        {token && <NavLink to="/dashboard">Dashboard</NavLink>}
-        <NavLink to="/contact">Contact</NavLink>
+        {token && (
+          <>
+            <NavLink to="/dashboard">Dashboard</NavLink>
+            <NavLink to="/team">Team</NavLink>
+            <NavLink to="/meetings">Meetings</NavLink>
+          </>
+        )}
         {token ? (
           <>
             <span className="muted">Hi, {username}</span>
