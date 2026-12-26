@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
+import Overview from '../components/Overview';
 
 const features = [
   ['Priorities and due dates', 'Mark what matters and see what is overdue at a glance.'],
@@ -10,14 +11,14 @@ const features = [
 const Home = () => {
   const { token } = useAuth();
 
+  if (token) return <Overview />;
+
   return (
     <>
       <section className="hero">
         <h1>Master your day with TaskMaster</h1>
         <p className="muted">A simple, focused way to plan your work and see it get done.</p>
-        <Link to={token ? '/dashboard' : '/register'} className="btn">
-          {token ? 'Go to dashboard' : 'Get started free'}
-        </Link>
+        <Link to="/register" className="btn">Get started free</Link>
       </section>
       <section className="features">
         {features.map(([title, text]) => (

@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-ro
 import AuthProvider from './AuthProvider';
 import { useAuth } from './auth';
 import Navbar from './components/Navbar';
+import Notifier from './components/Notifier';
 import Home from './pages/home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -13,7 +14,9 @@ import Dashboard from './pages/Dashboard';
 const Private = ({ children }) => (useAuth().token ? children : <Navigate to="/login" replace />);
 // After login, go back to a pending invite if there is one.
 const GuestOnly = ({ children }) =>
-  useAuth().token ? <Navigate to={sessionStorage.getItem('next') || '/dashboard'} replace /> : children;
+  useAuth().token ? <Navigate to={sessionStorage.getItem('next') || '/'} replace /> : children;
+
+const SignedInNotifier = () => (useAuth().token ? <Notifier /> : null);
 
 const NotFound = () => (
   <div className="panel narrow center">
@@ -27,6 +30,7 @@ function App() {
     <Router>
       <AuthProvider>
         <Navbar />
+        <SignedInNotifier />
         <main className="page">
           <Routes>
             <Route path="/" element={<Home />} />

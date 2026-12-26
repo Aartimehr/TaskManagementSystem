@@ -9,6 +9,7 @@ A full-stack team task manager: invite your team, assign tasks, track time and m
 - Accounts with hashed passwords and token-based sessions
 - Create, edit, complete and delete tasks
 - Priorities, due dates and overdue warnings
+- Home overview with a month calendar, reminders, pending tasks and optional desktop notifications
 - Search, status filters, sorting and a progress summary
 - Team invites by single-use link (7 days), emailed if SMTP is configured
 - Task assignment: members can complete and time their tasks, but not edit or delete them
