@@ -16,6 +16,7 @@ const Navbar = () => {
             <NavLink to="/meetings">Meetings</NavLink>
           </>
         )}
+        <NavLink to="/guide">Guide</NavLink>
         {token ? (
           <>
             <span className="muted">Hi, {username}</span>

@@ -10,6 +10,7 @@ import Team from './pages/Team';
 import Meetings from './pages/Meetings';
 import Invite from './pages/Invite';
 import Huddle from './pages/Huddle';
+import Guide from './pages/Guide';
 import Dashboard from './pages/Dashboard';
 
 const Private = ({ children }) => (useAuth().token ? children : <Navigate to="/login" replace />);
@@ -40,6 +41,7 @@ function App() {
             <Route path="/team" element={<Private><Team /></Private>} />
             <Route path="/meetings" element={<Private><Meetings /></Private>} />
             <Route path="/huddle/:id" element={<Private><Huddle /></Private>} />
+            <Route path="/guide" element={<Guide />} />
             <Route path="/invite/:token" element={<Invite />} />
             <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
             <Route path="*" element={<NotFound />} />
