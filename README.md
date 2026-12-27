@@ -86,9 +86,11 @@ npm test
 
 ## Deploy on Vercel
 
+One project serves both the frontend and the API (`vercel.json`, `api/index.js`). Keep the root directory at the repository root.
+
 1. Create a hosted MySQL database.
-2. Backend project, root `Backend`: set `DATABASE_URL`, `DB_SSL=true`, `JWT_SECRET`, `CLIENT_ORIGIN` (invite links use it). Add the `SMTP_*` values from `.env.example` to email invites.
-3. Frontend project, root `frontend`: set `VITE_API_URL` to the backend address (no trailing slash), then redeploy.
+2. Set `DATABASE_URL`, `DB_SSL=true`, `JWT_SECRET` and `CLIENT_ORIGIN` (the site address, used in invite links). Add the `SMTP_*` values from `.env.example` to email invites.
+3. Redeploy.
 
 ## Known limits
 
